@@ -12,6 +12,7 @@ struct HomeView: View {
     
     @State private var viewModel: HomeViewModel = DIContainer.shared.makeHomeViewModel()
     @State private var selectedMovie: Movie?
+    @State private var isShowingAbout = false
     
     var body: some View {
         NavigationStack {
@@ -59,6 +60,18 @@ struct HomeView: View {
                 }
             }
             .navigationTitle("CineTrack")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isShowingAbout = true
+                    } label: {
+                        Label("About", systemImage: "info.circle")
+                    }
+                }
+            }
+            .sheet(isPresented: $isShowingAbout) {
+                AboutView()
+            }
             .navigationDestination(item: $selectedMovie) { movie in
                 MovieDetailView(movieId: movie.id)
             }
