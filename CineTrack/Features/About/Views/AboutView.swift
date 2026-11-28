@@ -13,6 +13,8 @@ struct AboutView: View {
 
     private static let developerName = "Mehmet Jiyan Atalay"
     private static let contactURL = URL(string: "mailto:jiyanatalay@icloud.com")!
+    /// docs/privacy.md, GitHub Pages ile yayınlanır.
+    private static let privacyPolicyURL = URL(string: "https://jiyanatalay.github.io/CineTrack/privacy/")!
 
     var body: some View {
         NavigationStack {
@@ -37,6 +39,8 @@ struct AboutView: View {
                     Text("Your library, ratings and reviews are stored only on this device. CineTrack doesn't require an account and doesn't collect personal data.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+
+                    Link("Privacy Policy", destination: Self.privacyPolicyURL)
                 }
             }
             .listStyle(.insetGrouped)
