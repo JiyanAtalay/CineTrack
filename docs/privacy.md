@@ -5,7 +5,7 @@ permalink: /privacy/
 
 # CineTrack Privacy Policy
 
-_Effective date: November 28, 2026_
+_Effective date: November 29, 2026_
 
 CineTrack ("the app") is developed by Mehmet Jiyan Atalay. This policy explains what happens to your information when you use the app. The short version: **CineTrack does not collect, store or sell any personal data.**
 
@@ -21,9 +21,11 @@ This data is stored locally using Apple's on-device storage. It is never uploade
 
 ## Movie information from TMDB
 
-To show movie details, posters, search results and suggestions, the app sends requests to [The Movie Database (TMDB)](https://www.themoviedb.org). These requests contain only what is needed to answer them, such as a movie ID, the text you search for, or your Tonight filters. They do not contain your name, contact details or any identifier for you or your device.
+To show movie details, posters, search results and suggestions, the app requests data from [The Movie Database (TMDB)](https://www.themoviedb.org). These requests contain only what is needed to answer them, such as a movie ID, the text you search for, or your Tonight filters. They do not contain your name, contact details or any identifier for you or your device.
 
-As with any internet request, TMDB's servers can see your device's IP address. TMDB's handling of that information is described in the [TMDB Privacy Policy](https://www.themoviedb.org/privacy-policy).
+Movie data requests first go to a small relay server run by the developer on [Cloudflare](https://www.cloudflare.com), which forwards them to TMDB so that the app doesn't need to contain a TMDB access key. The relay does not log or store your requests. To prevent abuse, it briefly counts requests per IP address; these counts are temporary and are not linked to you. Cloudflare's handling of network traffic is described in the [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/). Posters and other images are loaded directly from TMDB.
+
+As with any internet request, the servers that receive it (Cloudflare, and TMDB for images) can see your device's IP address. TMDB's handling of that information is described in the [TMDB Privacy Policy](https://www.themoviedb.org/privacy-policy).
 
 CineTrack uses the TMDB API but is not endorsed or certified by TMDB.
 

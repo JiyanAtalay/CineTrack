@@ -8,20 +8,24 @@
 import Foundation
 
 final class NetworkService: NetworkServiceProtocol {
+    /// TMDB istekleri Cloudflare Worker proxy'si üzerinden gider (bkz. proxy/worker.js).
+    /// TMDB token'ı Worker'da secret olarak durur; uygulamada token yoktur.
+    static let defaultBaseURL = "https://cinetrack-proxy.jyntly23.workers.dev"
+
     private let session: URLSession
-    
-    init(session: URLSession = .shared) {
+    private let baseURL: String
+
+    init(session: URLSession = .shared, baseURL: String = NetworkService.defaultBaseURL) {
         self.session = session
+        self.baseURL = baseURL
     }
-    
+
     func request<T: Decodable>(
         endpoint: Endpoint,
         responseModel: T.Type
     ) async throws -> T {
-        
-        guard var components = URLComponents(
-            string: "https://api.themoviedb.org"
-        ) else {
+
+        guard var components = URLComponents(string: baseURL) else {
             throw APIError.invalidURL
         }
         
@@ -35,12 +39,7 @@ final class NetworkService: NetworkServiceProtocol {
         var request = URLRequest(url: url)
         
         request.httpMethod = endpoint.method.rawValue
-        
-        request.setValue(
-            "Bearer \(APIKey.tmdbToken)",
-            forHTTPHeaderField: "Authorization"
-        )
-        
+
         request.setValue(
             "application/json",
             forHTTPHeaderField: "accept"

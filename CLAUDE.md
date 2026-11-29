@@ -20,9 +20,15 @@ CineTrack is an iOS SwiftUI app for browsing movies from TMDB (The Movie Databas
 
 ## Secrets / API key
 
-`APIKey.tmdbToken` ([CineTrack/Core/Network/APIKey.swift](CineTrack/Core/Network/APIKey.swift)) reads `TMDB_API_KEY` (a TMDB v4 bearer token) from `CineTrack/Resources/Config.plist` and calls `fatalError` if it is missing. `APIKey.swift` holds no secret and is tracked. `Config.plist` is gitignored; never commit it or print its contents. A fresh clone copies the template first: `cp Config.example.plist CineTrack/Resources/Config.plist` and fills in the token. The template lives at the repo root so it isn't bundled into the app.
+The app holds no TMDB token. All API requests go to a Cloudflare Worker (`NetworkService.defaultBaseURL`, `https://cinetrack-proxy.jyntly23.workers.dev`), which adds the TMDB v4 bearer token from its `TMDB_TOKEN` secret and forwards to `api.themoviedb.org`. Never put the token in the repo or the app bundle. `Config.plist` stays in `.gitignore` in case an old local copy is still around.
 
-Note that `Config.plist` is copied into the app bundle in plain text, so the token can be extracted from a shipped build. Moving it behind a server-side proxy is the planned fix before App Store release.
+The Worker lives in [proxy/](proxy/) (`worker.js` + `wrangler.jsonc`) and is deployed by the user with `npx wrangler deploy` from that folder; don't deploy it yourself. It:
+
+- only accepts `GET` requests to an allowlist of paths (`ALLOWED_PATHS`) that mirrors `TMDBEndpoint.path`. **When you add a `TMDBEndpoint` case with a new path, add it to `ALLOWED_PATHS` too and ask the user to redeploy**, otherwise that request returns 404.
+- rate-limits each IP with the `RATE_LIMITER` binding (300 requests / 60 s, approximate, per Cloudflare location). Over the limit it returns 429, which the app sees as `APIError.statusCode(429)`.
+- keeps logs (observability) off, because request URLs contain search text and the privacy policy says requests aren't stored.
+
+Image URLs (`image.tmdb.org`) need no token and are not proxied.
 
 ## Architecture
 
@@ -42,13 +48,14 @@ CineTrack/
     Main/              MainTabView: Home, Search, Tonight (center), Watchlist, Statistics tabs
     Home/ Search/ MovieDetail/ Watchlist/ Statistics/ Tonight/
       Services/ ViewModels/ Views/ Views/Components/ (Models/ where needed)
-  Resources/           Config.plist, shared components (ImagePlaceholderView)
+  Resources/           shared components (ImagePlaceholderView)
+proxy/                 Cloudflare Worker that forwards TMDB requests (not part of the Xcode project)
 ```
 
 ### Networking
 
 - Add new API calls as a case on `TMDBEndpoint` (path + query items). Every request sends `language=tr-TR`.
-- `NetworkService.request(endpoint:responseModel:)` builds the URL against `https://api.themoviedb.org`, adds the bearer header, checks for a 2xx status and decodes the response. Errors are mapped to `APIError` (`invalidURL`, `invalidResponse`, `statusCode`, `decodingError`, `noInternet`, `unknown`).
+- `NetworkService.request(endpoint:responseModel:)` builds the URL against the proxy (`baseURL`, injectable in `init`, defaults to `defaultBaseURL`), checks for a 2xx status and decodes the response. Errors are mapped to `APIError` (`invalidURL`, `invalidResponse`, `statusCode`, `decodingError`, `noInternet`, `unknown`).
 - Each feature has a `…ServiceProtocol` and a `…Service` that wrap `NetworkServiceProtocol`. Image URLs are built in `Movie+URL.swift` (`image.tmdb.org/t/p/w500` for posters, `w780` for backdrops).
 
 ### View models

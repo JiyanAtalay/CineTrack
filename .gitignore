@@ -34,8 +34,8 @@ fastlane/screenshots/
 .DS_Store
 
 # Secrets (IMPORTANT 🔐)
-# APIKey.swift sadece Config.plist'i okur, sır içermez ve takip edilir.
-# Gerçek token yalnızca Config.plist'te durur; şablon için Config.example.plist'e bakın.
+# TMDB token artık uygulamada değil, Cloudflare Worker'da secret olarak durur (bkz. proxy/).
+# Eski yerel Config.plist dosyaları yanlışlıkla commit edilmesin diye bu satır kalıyor.
 Config.plist
 .env
 

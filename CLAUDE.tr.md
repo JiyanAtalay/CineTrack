@@ -22,9 +22,15 @@ CineTrack, TMDB'den (The Movie Database) film göz atmak için geliştirilmiş b
 
 ## Gizli bilgiler / API anahtarı
 
-`APIKey.tmdbToken` ([CineTrack/Core/Network/APIKey.swift](CineTrack/Core/Network/APIKey.swift)), `TMDB_API_KEY` değerini (TMDB v4 bearer token) `CineTrack/Resources/Config.plist` dosyasından okur; değer yoksa `fatalError` çağırır. `APIKey.swift` sır içermez ve git'te takip edilir. `Config.plist` gitignore'dadır; asla commit etmeyin ve içeriğini yazdırmayın. Depoyu yeni klonlayan biri önce şablonu kopyalar: `cp Config.example.plist CineTrack/Resources/Config.plist` ve token'ı doldurur. Şablon, uygulama paketine girmemesi için depo kökünde durur.
+Uygulamada TMDB token'ı yoktur. Tüm API istekleri bir Cloudflare Worker'a gider (`NetworkService.defaultBaseURL`, `https://cinetrack-proxy.jyntly23.workers.dev`). Worker, TMDB v4 bearer token'ını `TMDB_TOKEN` secret'ından ekler ve isteği `api.themoviedb.org`'a iletir. Token'ı asla depoya veya uygulama paketine koymayın. Eski bir yerel kopya kalmış olabileceği için `Config.plist` `.gitignore`'da durmaya devam eder.
 
-`Config.plist` uygulama paketine düz metin olarak kopyalanır; yani yayınlanmış bir derlemeden token çıkarılabilir. App Store'a çıkmadan önce planlanan çözüm, token'ı sunucu tarafında bir proxy'nin arkasına taşımaktır.
+Worker [proxy/](proxy/) klasöründedir (`worker.js` + `wrangler.jsonc`) ve kullanıcı tarafından o klasörde `npx wrangler deploy` ile yüklenir; kendiniz deploy etmeyin. Worker:
+
+- sadece `TMDBEndpoint.path` ile aynı olan izinli yollara (`ALLOWED_PATHS`) gelen `GET` isteklerini kabul eder. **Yeni bir yolu olan bir `TMDBEndpoint` case'i eklediğinizde onu `ALLOWED_PATHS`'e de ekleyin ve kullanıcıdan yeniden deploy etmesini isteyin**, yoksa o istek 404 döner.
+- her IP'yi `RATE_LIMITER` binding'i ile sınırlar (60 saniyede 300 istek; yaklaşık, Cloudflare lokasyonu başına). Sınır aşılırsa 429 döner, uygulama bunu `APIError.statusCode(429)` olarak görür.
+- kayıt (observability) tutmaz, çünkü istek adresleri arama metinlerini içerir ve gizlilik politikası isteklerin saklanmadığını söyler.
+
+Görsel URL'leri (`image.tmdb.org`) token gerektirmez ve proxy'den geçmez.
 
 ## Mimari
 
@@ -44,13 +50,14 @@ CineTrack/
     Main/              MainTabView: Home, Search, Tonight (ortada), Watchlist, Statistics sekmeleri
     Home/ Search/ MovieDetail/ Watchlist/ Statistics/ Tonight/
       Services/ ViewModels/ Views/ Views/Components/ (gerektiğinde Models/)
-  Resources/           Config.plist, ortak bileşenler (ImagePlaceholderView)
+  Resources/           ortak bileşenler (ImagePlaceholderView)
+proxy/                 TMDB isteklerini ileten Cloudflare Worker (Xcode projesinin parçası değil)
 ```
 
 ### Ağ katmanı
 
 - Yeni API çağrılarını `TMDBEndpoint` üzerinde yeni bir case olarak ekleyin (path + query item'lar). Her istek `language=tr-TR` gönderir.
-- `NetworkService.request(endpoint:responseModel:)` URL'yi `https://api.themoviedb.org` üzerine kurar, bearer header'ını ekler, 2xx durum kodunu kontrol eder ve yanıtı decode eder. Hatalar `APIError`'a dönüştürülür (`invalidURL`, `invalidResponse`, `statusCode`, `decodingError`, `noInternet`, `unknown`).
+- `NetworkService.request(endpoint:responseModel:)` URL'yi proxy üzerine kurar (`baseURL`, `init` ile verilebilir, varsayılanı `defaultBaseURL`), 2xx durum kodunu kontrol eder ve yanıtı decode eder. Hatalar `APIError`'a dönüştürülür (`invalidURL`, `invalidResponse`, `statusCode`, `decodingError`, `noInternet`, `unknown`).
 - Her özelliğin `NetworkServiceProtocol`'ü saran bir `…ServiceProtocol` ve `…Service` tipi vardır. Görsel URL'leri `Movie+URL.swift` içinde oluşturulur (posterler için `image.tmdb.org/t/p/w500`, arka planlar için `w780`).
 
 ### View model'ler

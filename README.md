@@ -148,17 +148,22 @@ git clone https://github.com/JiyanAtalay/CineTrack.git
 cd CineTrack
 ```
 
-Copy the config template and add your TMDB **v4 API Read Access Token**:
+Run the project using **Xcode 26+** (iOS 26.5 SDK). No API key is needed in the app.
+
+### TMDB proxy
+
+The app doesn't talk to TMDB directly. Requests go through a small Cloudflare Worker in [`proxy/`](proxy/), which adds the TMDB token on the server side, so no token ships inside the app. The Worker only allows the paths the app uses and rate-limits each IP address.
+
+To run your own copy, you need a Cloudflare account and a TMDB **v4 API Read Access Token** (free at https://www.themoviedb.org/settings/api):
 
 ```bash
-cp Config.example.plist CineTrack/Resources/Config.plist
+cd proxy
+npx wrangler login
+npx wrangler secret put TMDB_TOKEN
+npx wrangler deploy
 ```
 
-Then replace `YOUR_TMDB_V4_READ_ACCESS_TOKEN` in `Config.plist` with your token. `Config.plist` is gitignored, so it won't be committed.
-
-You can get a free token from https://www.themoviedb.org/settings/api
-
-Run the project using **Xcode 26+** (iOS 26.5 SDK).
+Then set `NetworkService.defaultBaseURL` in `CineTrack/Core/Network/NetworkService.swift` to your Worker's address.
 
 ---
 
